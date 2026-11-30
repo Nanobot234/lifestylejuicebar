@@ -3,6 +3,7 @@ import { User } from "../types";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Session } from "@supabase/supabase-js";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const fetchUserProfile = async (
   session: Session,
@@ -94,7 +95,11 @@ export const signupWithEmail = async (
       email: normalizedEmail,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        // Keep a pending return target (e.g. a connection approval) through email confirmation.
+        emailRedirectTo: new URL(
+          oauthReturnPath(new URLSearchParams(window.location.search).get("next")),
+          window.location.origin,
+        ).href,
       },
     });
     if (error) {

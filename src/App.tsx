@@ -23,6 +23,7 @@ import LiveOrders from "./pages/LiveOrders";
 import ConnectStripe from "./pages/ConnectStripe";
 import Contact from "./pages/Contact";
 import Events from "./pages/Events";
+import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import PromoPopup from "./components/PromoPopup";
 import ScrollToTop from "./components/ScrollToTop";
@@ -60,6 +61,7 @@ function App() {
                 <Route path="/connect-stripe" element={<ConnectStripe />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/events" element={<Events />} />
+                <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

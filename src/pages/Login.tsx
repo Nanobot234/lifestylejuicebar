@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Layout from "@/components/Layout";
 import EmailLoginForm from "@/components/EmailLoginForm";
@@ -12,13 +13,18 @@ const Login = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isBusinessOwner, currentUser, isLoading } = useAuth();
   const [redirecting, setRedirecting] = useState(false);
+  const [searchParams] = useSearchParams();
+  // Where to return after sign-in (e.g. a pending connection approval); "/" means none.
+  const next = oauthReturnPath(searchParams.get("next"));
 
   useEffect(() => {
     console.log("Login page: auth state", { isAuthenticated, isBusinessOwner, currentUser, isLoading });
     
     if (isAuthenticated && !redirecting && !isLoading) {
       setRedirecting(true);
-      if (isBusinessOwner) {
+      if (next !== "/") {
+        navigate(next, { replace: true });
+      } else if (isBusinessOwner) {
         console.log("Redirecting business owner to dashboard");
         toast.success("Welcome to your business dashboard!");
         navigate("/business-dashboard");
@@ -28,7 +34,7 @@ const Login = () => {
         navigate("/my-orders");
       }
     }
-  }, [isAuthenticated, isBusinessOwner, navigate, currentUser, isLoading, redirecting]);
+  }, [isAuthenticated, isBusinessOwner, navigate, currentUser, isLoading, redirecting, next]);
 
   return (
     <Layout>

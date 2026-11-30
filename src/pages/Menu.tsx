@@ -9,6 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { fetchProducts } from "@/services/productsService";
 import StorePicker from "@/components/StorePicker";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { useStoreLocation } from "@/context/StoreLocationContext";
+import { isSoldOut, priceForStore, type StoreId } from "@/lib/stores";
 
 const Menu = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,6 +62,85 @@ const Menu = () => {
     return filteredProducts.filter(p => p.category === category);
   };
 
+  // Shared by the tabs and the browser-agent tool: switch the category shown.
+  const changeCategory = (val: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (val === "all") next.delete("category");
+    else next.set("category", val);
+    setSearchParams(next, { replace: true });
+  };
+
+  const { store, setStore } = useStoreLocation();
+
+  // Browser-agent tools for this screen (no effect in browsers without WebMCP).
+  useWebMCP({
+    name: "list_menu_items",
+    description:
+      "List the menu items currently shown on the Menu page, respecting the active category and search, with the price and sold-out status for the chosen store.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () =>
+      runWebMCPTool("list_menu_items", () => {
+        if (loading) return "The menu is still loading; try again in a moment.";
+        const visible = getCategoryProducts(currentCategory);
+        if (visible.length === 0) return "No menu items shown.";
+        return visible
+          .map((p) => {
+            const price = priceForStore(p, store);
+            const priceText = price == null ? "choose a store for price" : `$${price.toFixed(2)}`;
+            return `${p.name} (${p.category}) — ${priceText}${isSoldOut(p, store) ? " — sold out" : ""}`;
+          })
+          .join("\n");
+      }),
+  });
+
+  useWebMCP({
+    name: "filter_menu",
+    description:
+      "Change which menu items are shown on the Menu page by category and/or search text. Use category 'all' to show every category and an empty search to clear it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        category: { type: "string", description: "Category tab to show, e.g. 'all', 'bowls', 'fresh juice', 'sea moss'." },
+        search: { type: "string", description: "Text to search item names and descriptions for; empty clears the search." },
+      },
+      additionalProperties: false,
+    },
+    execute: ({ category, search }: { category?: string; search?: string }) =>
+      runWebMCPTool("filter_menu", () => {
+        if (category === undefined && search === undefined) throw new Error("Provide a category, a search, or both.");
+        if (category !== undefined) {
+          if (typeof category !== "string") throw new Error("category must be text.");
+          if (loading) throw new Error("The menu is still loading; try again in a moment.");
+          if (!categories.includes(category)) throw new Error(`Unknown category; expected one of: ${categories.join(", ")}.`);
+        }
+        if (search !== undefined && typeof search !== "string") throw new Error("search must be text.");
+        if (category !== undefined) changeCategory(category);
+        if (search !== undefined) setSearchTerm(search);
+        return "Menu filter updated.";
+      }),
+  });
+
+  useWebMCP({
+    name: "choose_store",
+    description:
+      "Choose which store the customer is ordering from (Bronx or Manhattan). Blend and juice prices and sold-out status depend on it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        store: { type: "string", enum: ["bronx", "manhattan"], description: "The store to order from." },
+      },
+      required: ["store"],
+      additionalProperties: false,
+    },
+    execute: ({ store: chosen }: { store: StoreId }) =>
+      runWebMCPTool("choose_store", () => {
+        if (chosen !== "bronx" && chosen !== "manhattan") throw new Error("Unknown store; expected bronx or manhattan.");
+        setStore(chosen);
+        return `Ordering from ${chosen === "bronx" ? "Bronx" : "Manhattan"}.`;
+      }),
+  });
+
   return (
     <Layout>
       {/* Hero Section */}
@@ -89,12 +172,7 @@ const Menu = () => {
         ) : (
         <Tabs
           value={currentCategory}
-          onValueChange={(val) => {
-            const next = new URLSearchParams(searchParams);
-            if (val === "all") next.delete("category");
-            else next.set("category", val);
-            setSearchParams(next, { replace: true });
-          }}
+          onValueChange={changeCategory}
           className="w-full"
         >
           <div className="mb-8 -mx-4 px-4 overflow-x-auto md:mx-0 md:px-0 md:flex md:justify-center">

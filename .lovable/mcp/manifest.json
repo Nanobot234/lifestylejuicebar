@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.1",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://iadhangnqjkyyxuerkyc.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "lifestyle-juice-bar",
+      "version": "0.1.0",
+      "title": "LifeStyle Juice Bar"
+    },
+    "tools": [
+      {
+        "name": "list_menu",
+        "title": "List menu items",
+        "description": "List LifeStyle Juice Bar menu items with ingredients, prices per store (Bronx and Manhattan) and sold-out status. Optionally filter by category.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Menu category, e.g. 'superfood blends', 'protein blends', 'fresh juice', 'cold-pressed juice', 'bowls', 'toast', 'protein bites', 'sea moss', 'juice cleanse'."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_store_info",
+        "title": "Get store locations and hours",
+        "description": "Return the addresses and opening hours of the Bronx and Manhattan LifeStyle Juice Bar stores.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_orders",
+        "title": "List orders",
+        "description": "List the orders the signed-in account may see, newest first: a customer sees their own orders, the business owner sees all orders. Optionally filter by status.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "preparing",
+                "ready",
+                "completed"
+              ],
+              "description": "Only orders with this status."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Maximum orders to return (default 25)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_order",
+        "title": "Get order details",
+        "description": "Get one order by its six-character order number, including its items, status and total. Only returns orders the signed-in account may see.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "description": "The order number shown on the confirmation, e.g. Q66TZY."
+            }
+          },
+          "required": [
+            "order_number"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "set_item_availability",
+        "title": "Mark a menu item sold out or available",
+        "description": "Mark one menu item sold out or available at one store. Only the business owner's account is allowed to do this. Use list_menu to find the item id.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "product_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The menu item's id from list_menu."
+            },
+            "store": {
+              "type": "string",
+              "enum": [
+                "bronx",
+                "manhattan"
+              ],
+              "description": "Which store the change applies to."
+            },
+            "sold_out": {
+              "type": "boolean",
+              "description": "true to mark sold out, false to mark available."
+            }
+          },
+          "required": [
+            "product_id",
+            "store",
+            "sold_out"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

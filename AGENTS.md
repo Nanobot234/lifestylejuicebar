@@ -4,3 +4,8 @@
 - Update live order statuses with a compare-and-set against the current status so simultaneous staff actions cannot silently overwrite each other.
 - Keep live queue ordering and status progression in a pure utility with tests so multiple incoming tickets follow a deterministic workflow.
 - Await restored account details before completing authentication loading so direct protected-page visits do not redirect signed-in staff prematurely.- Keep store hours, location-priced categories, and per-store price/sold-out rules in a pure tested utility so menu, checkout and dashboard agree.
+
+- Author the app's MCP server only in `src/lib/mcp/` (one `defineTool` per file); `supabase/functions/mcp/index.ts` is generated and deployed only on publish.
+- MCP tools reach data only through `supabaseForUser` so the caller's OAuth identity and RLS decide access; never a service-role key.
+- Every sign-in path must honour the validated `next` param (`oauthReturnPath`) so the `/.lovable/oauth/consent` flow returns to its authorization.
+- Browser-agent (WebMCP) tools are registered with `useWebMCP` in the page that owns the controls and wrapped in `runWebMCPTool`; keep them out of `defineMcp`.
