@@ -34,6 +34,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className }) => {
   const basePrice = priceForStore(product, store);
   const soldOut = isSoldOut(product, store);
   const storeLabel = STORES.find((s) => s.id === store)?.label;
+  // A photo link that no longer loads shows the item name instead of a broken icon.
+  const [imageFailed, setImageFailed] = useState(false);
 
   // Determine which customization UI this product needs based on category.
   const hasSizes =
@@ -111,15 +113,27 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className }) => {
   return (
     <Card className={cn("juice-card h-full flex flex-col group border-0 shadow-none bg-transparent", className)}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-muted">
-        <img
-          src={product.image}
-          alt={productImageAlt(product.name, product.category)}
-          loading="lazy"
-          className={cn(
-            "w-full h-full object-center transform group-hover:scale-105 transition-transform duration-700",
-            isCleanse ? "object-contain p-4" : "object-cover"
-          )}
-        />
+        {product.image && !imageFailed ? (
+          <img
+            src={product.image}
+            alt={productImageAlt(product.name, product.category)}
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+            className={cn(
+              "w-full h-full object-center transform group-hover:scale-105 transition-transform duration-700",
+              isCleanse ? "object-contain p-4" : "object-cover"
+            )}
+          />
+        ) : (
+          <div
+            data-testid="product-image-fallback"
+            className="w-full h-full flex items-center justify-center p-6 text-center"
+          >
+            <span className="font-display text-2xl tracking-wide text-muted-foreground">
+              {product.name.toUpperCase()}
+            </span>
+          </div>
+        )}
         <span className="absolute top-3 left-3 text-[10px] tracking-[0.25em] uppercase bg-background/80 backdrop-blur-sm text-foreground px-3 py-1 rounded-full">
           {product.category}
         </span>
