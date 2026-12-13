@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { toast } from "sonner";
-import { Loader2, ExternalLink, CheckCircle2, AlertCircle } from "lucide-react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { Loader2, ExternalLink, CheckCircle2, AlertCircle, Copy } from "lucide-react";
 
 interface ConnectStatus {
   connected: boolean;
@@ -23,10 +24,32 @@ interface ConnectStatus {
   platformFeeCents?: number;
 }
 
+interface PendingApproval {
+  requestId: string;
+  accountId: string;
+  accountLabel: string;
+}
+
+/** Calls the existing-account connection function and returns its real error text. */
+async function callConnectOAuth(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("connect-oauth", { body });
+  if (!error) return { data, error: null as string | null };
+  let message = "Something went wrong. Please try again.";
+  if (error instanceof FunctionsHttpError) {
+    const details = await error.context.json().catch(() => null);
+    if (typeof details?.error === "string") message = details.error;
+  }
+  return { data: null, error: message };
+}
+
 const PayoutsTab = () => {
   const [status, setStatus] = useState<ConnectStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [approvalLink, setApprovalLink] = useState<string | null>(null);
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [pending, setPending] = useState<PendingApproval | null>(null);
+  const [switching, setSwitching] = useState(false);
 
   const environment = (() => {
     try {
@@ -47,8 +70,40 @@ const PayoutsTab = () => {
     } else {
       setStatus(data as ConnectStatus);
     }
+    const approval = await callConnectOAuth({ action: "pending" });
+    setPending((approval.data?.pending as PendingApproval | null) ?? null);
     setLoading(false);
   }, [environment]);
+
+  const createApprovalLink = async () => {
+    setCreatingLink(true);
+    const { data, error } = await callConnectOAuth({ action: "start" });
+    setCreatingLink(false);
+    if (error || !data?.url) {
+      toast.error(error ?? "Could not create the approval link");
+      return;
+    }
+    setApprovalLink(data.url as string);
+  };
+
+  const copyApprovalLink = async () => {
+    if (!approvalLink) return;
+    await navigator.clipboard.writeText(approvalLink);
+    toast.success("Link copied");
+  };
+
+  const usePendingAccount = async () => {
+    if (!pending) return;
+    setSwitching(true);
+    const { error } = await callConnectOAuth({ action: "activate", requestId: pending.requestId });
+    setSwitching(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success("Payouts now go to this Stripe account");
+    loadStatus();
+  };
 
   useEffect(() => {
     loadStatus();
@@ -68,7 +123,7 @@ const PayoutsTab = () => {
     window.location.href = data.url as string;
   };
 
-  const feeLabel = `$${((status?.platformFeeCents ?? 100) / 100).toFixed(2)}`;
+  const feeLabel = `$${((status?.platformFeeCents ?? 65) / 100).toFixed(2)}`;
   const ready = Boolean(status?.chargesEnabled);
 
   return (
@@ -132,6 +187,50 @@ const PayoutsTab = () => {
                 </Button>
                 <Button variant="outline" onClick={loadStatus} disabled={loading}>
                   Refresh status
+                </Button>
+              </div>
+
+              <div className="border-t pt-4 space-y-3">
+                <div>
+                  <p className="font-medium">Already have a Stripe account?</p>
+                  <p className="text-sm text-muted-foreground">
+                    Create an approval link and send it to the person who owns the store's Stripe account. They
+                    sign in to Stripe and approve — no new account needed. The link works once and lasts 7 days.
+                  </p>
+                </div>
+
+                {pending && (
+                  <div className="rounded-md border p-3 space-y-2" data-testid="pending-approval">
+                    <p className="text-sm">
+                      <span className="font-medium">{pending.accountLabel}</span> approved the connection
+                      <span className="text-muted-foreground"> ({pending.accountId})</span>. Payouts have not
+                      been switched yet.
+                    </p>
+                    <Button onClick={usePendingAccount} disabled={switching}>
+                      {switching && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                      Use this account for payouts
+                    </Button>
+                  </div>
+                )}
+
+                {approvalLink && (
+                  <div className="flex gap-2">
+                    <input
+                      readOnly
+                      value={approvalLink}
+                      aria-label="Approval link"
+                      className="flex-1 min-w-0 rounded-md border bg-muted px-3 py-2 text-sm"
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                    <Button variant="outline" onClick={copyApprovalLink}>
+                      <Copy className="h-4 w-4 mr-2" /> Copy
+                    </Button>
+                  </div>
+                )}
+
+                <Button variant="secondary" onClick={createApprovalLink} disabled={creatingLink}>
+                  {creatingLink && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                  {approvalLink ? "Create a new approval link" : "Create approval link"}
                 </Button>
               </div>
             </>

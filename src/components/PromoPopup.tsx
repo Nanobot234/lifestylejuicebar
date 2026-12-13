@@ -13,7 +13,7 @@ const PROMO_CODE = "WELCOME15";
 
 const PromoPopup = () => {
   const { pathname } = useLocation();
-  const staffScreen = pathname === "/live-orders" || pathname === "/business-dashboard" || pathname.startsWith("/.lovable/");
+  const staffScreen = pathname === "/live-orders" || pathname === "/business-dashboard" || pathname.startsWith("/.lovable/") || pathname.startsWith("/connect-stripe");
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);

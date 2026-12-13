@@ -6,4 +6,7 @@
 
 # Existing Stripe account connection
 - [x] Save the owner-provided Connect client ID as STRIPE_CONNECT_LIVE_CLIENT_ID.
-- [ ] Add client-authorized connection of an existing Stripe account. Blocked on a verified supported live token-exchange connection; current managed connection does not proxy the OAuth endpoint, and the existing standalone Stripe credential has test-key format. Do not switch the payout account before authorization.
+- [x] Build the approval link (Dashboard > Payouts), the /connect-stripe/callback page and the owner-confirmed payout switch.
+- [ ] Waiting on owner: add the platform's live Stripe secret key (STRIPE_CONNECT_LIVE_SECRET_KEY) in the secure form.
+- [ ] Waiting on owner: in Stripe > Settings > Connect > OAuth settings, add redirect https://lifestyle1104.com/connect-stripe/callback, then publish.
+- [ ] After the client approves: press "Use this account for payouts" and confirm a real checkout loads with the 65-cent fee (Stripe may refuse if the account can't receive transfers).

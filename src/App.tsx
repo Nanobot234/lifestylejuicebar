@@ -21,6 +21,7 @@ import CustomerDashboard from "./pages/CustomerDashboard";
 import BusinessDashboard from "./pages/BusinessDashboard";
 import LiveOrders from "./pages/LiveOrders";
 import ConnectStripe from "./pages/ConnectStripe";
+import ConnectStripeCallback from "./pages/ConnectStripeCallback";
 import Contact from "./pages/Contact";
 import Events from "./pages/Events";
 import OAuthConsent from "./pages/OAuthConsent";
@@ -59,6 +60,7 @@ function App() {
                 <Route path="/business-dashboard" element={<BusinessDashboard />} />
                 <Route path="/live-orders" element={<LiveOrders />} />
                 <Route path="/connect-stripe" element={<ConnectStripe />} />
+                <Route path="/connect-stripe/callback" element={<ConnectStripeCallback />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/events" element={<Events />} />
                 <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />

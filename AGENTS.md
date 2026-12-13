@@ -10,3 +10,5 @@
 - MCP tools reach data only through `supabaseForUser` so the caller's OAuth identity and RLS decide access; never a service-role key.
 - Every sign-in path must honour the validated `next` param (`oauthReturnPath`) so the `/.lovable/oauth/consent` flow returns to its authorization.
 - Browser-agent (WebMCP) tools are registered with `useWebMCP` in the page that owns the controls and wrapped in `runWebMCPTool`; keep them out of `defineMcp`.
+- Connect an existing Stripe account only through `connect-oauth` (one-time state, code exchanged server-side with the platform's own secret key); the gateway does not proxy connect.stripe.com.
+- A client's approval never switches payouts by itself: the owner activates it, gated by `payoutSwitchProblem` in `_shared/connect-oauth.ts`, so checkout never points at an account Stripe would reject.

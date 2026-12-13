@@ -26,6 +26,7 @@ export type Database = {
           stripe_account_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           charges_enabled?: boolean
           created_at?: string
@@ -50,6 +51,46 @@ export type Database = {
         }
         Relationships: []
       }
+      connect_oauth_requests: {
+        Row: {
+          account_label: string | null
+          activated_at: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          environment: string
+          expires_at: string
+          id: string
+          state: string
+          stripe_account_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_label?: string | null
+          activated_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          environment?: string
+          expires_at: string
+          id?: string
+          state: string
+          stripe_account_id?: string | null
+        }
+        Update: {
+          account_label?: string | null
+          activated_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          environment?: string
+          expires_at?: string
+          id?: string
+          state?: string
+          stripe_account_id?: string | null
+        }
+        Relationships: []
+      }
       event_inquiries: {
         Row: {
           company: string | null
@@ -63,6 +104,7 @@ export type Database = {
           phone: string | null
           preferred_date: string | null
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -98,6 +140,7 @@ export type Database = {
           source: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discount_code?: string | null
@@ -126,6 +169,7 @@ export type Database = {
           quantity: number
           special_instructions: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -165,17 +209,18 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          order_details: Json
+          order_details: NonNullable<Json>
           order_number: string
           status: string
           total_amount: number
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          order_details?: Json
+          order_details?: NonNullable<Json>
           order_number: string
           status?: string
           total_amount: number
@@ -185,7 +230,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          order_details?: Json
+          order_details?: NonNullable<Json>
           order_number?: string
           status?: string
           total_amount?: number
@@ -210,6 +255,7 @@ export type Database = {
           sold_out_manhattan: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -252,6 +298,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -281,6 +328,7 @@ export type Database = {
           subscription_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -325,6 +373,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -363,6 +412,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string
@@ -407,6 +457,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -444,7 +495,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      generate_order_number: { Args: never; Returns: string }
+      generate_order_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean

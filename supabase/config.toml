@@ -19,3 +19,6 @@ verify_jwt = false
 
 [functions.connect-status]
 verify_jwt = false
+
+[functions.connect-oauth]
+verify_jwt = false
