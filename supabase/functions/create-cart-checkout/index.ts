@@ -3,6 +3,7 @@
 // the cart (price_data) because the menu catalog lives in our own database.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { platformFeeCents as resolvePlatformFeeCents } from "../_shared/platform-fee.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
     const stripe = createStripeClient(environment);
 
     // Stripe Connect: if the store's payout account is onboarded, route the
-    // payment to it and keep the platform fee (default $1.00) on our account.
+    // payment to it and keep the configured platform fee on our account.
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
@@ -65,9 +66,9 @@ Deno.serve(async (req) => {
       .select("stripe_account_id, charges_enabled, platform_fee_cents")
       .eq("environment", environment)
       .maybeSingle();
-    const platformFeeCents = connect?.charges_enabled
-      ? Math.max(0, Number(connect.platform_fee_cents ?? 100))
-      : 0;
+    const platformFeeCents = resolvePlatformFeeCents(
+      Boolean(connect?.charges_enabled), connect?.platform_fee_cents,
+    );
     // `on_behalf_of` makes the connected account the settlement merchant, so
     // Stripe's processing fees are charged to the store, not the platform.
     const connectTransfer = connect?.charges_enabled

@@ -2,6 +2,7 @@
 // and refreshes the cached flags in the database. Business owners only.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { DEFAULT_PLATFORM_FEE_CENTS } from "../_shared/platform-fee.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
       detailsSubmitted: account.details_submitted ?? false,
       chargesEnabled: account.charges_enabled ?? false,
       payoutsEnabled: account.payouts_enabled ?? false,
-      platformFeeCents: row.platform_fee_cents ?? 100,
+      platformFeeCents: row.platform_fee_cents ?? DEFAULT_PLATFORM_FEE_CENTS,
     });
   } catch (error) {
     console.error("connect-status error:", error);

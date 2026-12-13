@@ -3,6 +3,7 @@
 // Money then flows: customer -> platform -> connected account, minus our platform fee.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { DEFAULT_PLATFORM_FEE_CENTS } from "../_shared/platform-fee.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
           details_submitted: account.details_submitted ?? false,
           charges_enabled: account.charges_enabled ?? false,
           payouts_enabled: account.payouts_enabled ?? false,
-          platform_fee_cents: 100,
+          platform_fee_cents: DEFAULT_PLATFORM_FEE_CENTS,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "environment" },
