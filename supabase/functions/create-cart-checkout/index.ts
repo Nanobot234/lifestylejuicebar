@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { platformFeeCents as resolvePlatformFeeCents } from "../_shared/platform-fee.ts";
+import { soldOutNames } from "../_shared/availability.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,10 @@ interface CartItem {
   description?: string;
   price: number;
   quantity: number;
+  productId?: string;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -61,6 +65,24 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
+    // Refuse payment for anything the store filling the order has marked sold out.
+    const store = body.store === "bronx" || body.store === "manhattan" ? body.store : null;
+    const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is string => typeof id === "string" && UUID_RE.test(id)))];
+    if (productIds.length > 0) {
+      const { data: menu, error: menuError } = await admin
+        .from("products")
+        .select("id, name, sold_out_bronx, sold_out_manhattan")
+        .in("id", productIds);
+      if (menuError) throw new Error("Could not check item availability");
+      const unavailable = soldOutNames(productIds, menu ?? [], store);
+      if (unavailable.length > 0) {
+        return new Response(
+          JSON.stringify({ error: `Sold out: ${unavailable.join(", ")}. Please remove ${unavailable.length > 1 ? "them" : "it"} from your cart.` }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
+
     const { data: connect } = await admin
       .from("connect_accounts")
       .select("stripe_account_id, charges_enabled, platform_fee_cents")

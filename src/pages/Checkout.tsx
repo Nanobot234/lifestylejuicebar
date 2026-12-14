@@ -35,7 +35,8 @@ import { toast } from "sonner";
 import { calculateShipping, hasShippableItems, US_STATES } from "@/lib/shipping";
 import StripeEmbeddedCheckout from "@/components/StripeEmbeddedCheckout";
 import { useStoreLocation } from "@/context/StoreLocationContext";
-import { STORES, CLOSED_NOTE } from "@/lib/stores";
+import { STORES, CLOSED_NOTE, productIdOf, soldOutCartItems, type StoreId } from "@/lib/stores";
+import { fetchProducts } from "@/services/productsService";
 
 // Store locations shown on the checkout pickup selector with Google Maps directions.
 const PICKUP_LOCATIONS = [
@@ -142,6 +143,21 @@ const Checkout = () => {
         return;
       }
       
+      // Staff may have marked something sold out since it went in the cart.
+      const fillingStore = (
+        values.deliveryMethod === "pickup" ? values.pickupLocation : lockedStore ?? store
+      ) as StoreId | null;
+      const unavailable = soldOutCartItems(cartItems, await fetchProducts(), fillingStore ?? null);
+      if (unavailable.length > 0) {
+        const where = STORES.find((s) => s.id === fillingStore)?.label;
+        toast.error(
+          `Sold out${where ? ` at ${where}` : ""}: ${unavailable.join(", ")}. Please remove ${unavailable.length > 1 ? "them" : "it"} from your cart to continue.`,
+          { duration: 10000 },
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
       const orderDetails = {
         name: values.name,
         phone: values.phone,
@@ -177,7 +193,9 @@ const Checkout = () => {
           name: item.name,
           price: item.price,
           quantity: item.quantity,
+          productId: productIdOf(item.id),
         })),
+        store: fillingStore ?? null,
         fees: localDeliveryFee + shippingFee,
         tax,
         customerEmail: values.email,

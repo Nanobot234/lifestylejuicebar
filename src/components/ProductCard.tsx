@@ -8,7 +8,7 @@ import { Product } from "@/types";
 import { cn } from "@/lib/utils";
 import { productImageAlt } from "@/lib/imageAlt";
 import { useStoreLocation } from "@/context/StoreLocationContext";
-import { isSoldOut, priceForStore, STORES } from "@/lib/stores";
+import { availabilityNeedsStore, isSoldOut, priceForStore, STORES } from "@/lib/stores";
 
 type JuiceSize = "16oz" | "24oz";
 const SIZE_UPCHARGE: Record<JuiceSize, number> = { "16oz": 0, "24oz": 2 };
@@ -33,6 +33,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className }) => {
   const { store } = useStoreLocation();
   const basePrice = priceForStore(product, store);
   const soldOut = isSoldOut(product, store);
+  // No store picked yet and the price or availability depends on it.
+  const needsStore = basePrice === null || (!store && availabilityNeedsStore(product));
   const storeLabel = STORES.find((s) => s.id === store)?.label;
   // A photo link that no longer loads shows the item name instead of a broken icon.
   const [imageFailed, setImageFailed] = useState(false);
@@ -70,7 +72,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className }) => {
 
   // Build the final cart item (with customizations) and add it to the cart.
   const handleAddToCart = () => {
-    if (soldOut || basePrice === null) return;
+    if (soldOut || needsStore) return;
     if (hasSizes) {
       addToCart({
         ...product,
@@ -278,12 +280,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className }) => {
       <CardFooter className="pt-4 px-1">
         <Button 
           onClick={handleAddToCart}
-          disabled={soldOut || basePrice === null}
+          disabled={soldOut || needsStore}
           className="w-full bg-foreground text-background hover:bg-foreground/90 rounded-full py-6 tracking-[0.15em] text-xs uppercase"
         >
           {soldOut ? (
             "Sold Out"
-          ) : basePrice === null ? (
+          ) : needsStore ? (
             "Choose a store above"
           ) : (
             <>

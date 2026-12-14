@@ -45,3 +45,33 @@ export function isSoldOut(p: LocationProductFields, store: StoreId | null): bool
   if (store === "manhattan") return !!p.soldOutManhattan;
   return !!p.soldOutBronx && !!p.soldOutManhattan;
 }
+
+/** Sold out at exactly one store, so the customer must pick a store before ordering. */
+export function availabilityNeedsStore(p: LocationProductFields): boolean {
+  return !!p.soldOutBronx !== !!p.soldOutManhattan;
+}
+
+const PRODUCT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/** Cart IDs may carry a size/store/topping suffix; this is the menu item behind them. */
+export function productIdOf(cartItemId: string): string {
+  return String(cartItemId).match(PRODUCT_ID_RE)?.[0] ?? String(cartItemId);
+}
+
+/**
+ * Names of cart lines that the store filling the order has marked sold out,
+ * judged against the menu as it is now (not as it was when they were added).
+ */
+export function soldOutCartItems(
+  cart: { id: string; name: string }[],
+  menu: (LocationProductFields & { id: string })[],
+  store: StoreId | null,
+): string[] {
+  const byId = new Map(menu.map((p) => [p.id, p]));
+  return cart
+    .filter((item) => {
+      const product = byId.get(productIdOf(item.id));
+      return product ? isSoldOut(product, store) : false;
+    })
+    .map((item) => item.name);
+}

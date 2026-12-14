@@ -12,3 +12,4 @@
 - Browser-agent (WebMCP) tools are registered with `useWebMCP` in the page that owns the controls and wrapped in `runWebMCPTool`; keep them out of `defineMcp`.
 - Connect an existing Stripe account only through `connect-oauth` (one-time state, code exchanged server-side with the platform's own secret key); the gateway does not proxy connect.stripe.com.
 - A client's approval never switches payouts by itself: the owner activates it, gated by `payoutSwitchProblem` in `_shared/connect-oauth.ts`, so checkout never points at an account Stripe would reject.
+- Checkout re-checks sold-out against the current menu before payment, and `create-cart-checkout` repeats it with `_shared/availability.ts`, so an item marked sold out after it was added cannot be paid for.

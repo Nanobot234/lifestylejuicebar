@@ -2,6 +2,7 @@ import React, { useCallback, useMemo } from "react";
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface StripeEmbeddedCheckoutProps {
   /** Edge function that creates the checkout session and returns a clientSecret. */
@@ -33,7 +34,18 @@ export const StripeEmbeddedCheckout: React.FC<StripeEmbeddedCheckoutProps> = ({
       },
     });
     if (error || !data?.clientSecret) {
-      throw new Error(data?.error || error?.message || "Failed to create checkout session");
+      // A refusal (such as a sold-out item) carries its reason in the response body.
+      let reason: string | undefined = data?.error;
+      if (!reason) {
+        try {
+          reason = (await (error as { context?: Response })?.context?.json())?.error;
+        } catch {
+          // No readable body; fall back to the generic message below.
+        }
+      }
+      const message = reason || error?.message || "Failed to create checkout session";
+      toast.error(message, { duration: 10000 });
+      throw new Error(message);
     }
     return data.clientSecret as string;
   }, [functionName, serializedBody, returnUrl]);
